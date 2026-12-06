@@ -1,4 +1,10 @@
 ## Changelog
+### 1.6.7 - x.x.x
+**Fixed:**
+- Made nickname compatibility resilient across ATLYSS builds that rename or remove the private nickname TMP field. RPNames now falls back to finding the nickname label on the player object instead of failing that label patch.
+- Replaced the scene-transition nickname lookup warning with a clean coroutine exit; the character-select scene may legitimately tear down before the delayed Steam-name refresh runs.
+- Hardened full-sync deserialization against negative profile counts and malformed packet sizes.
+
 ### 1.6.6 - x.x.x
 **Fixed:**
 - Stopped the "The character with Unicode value … was not found in the [terminal-grotesque] font asset or any potential fallbacks" console spam. RPNames writes Steam persona names into the global-nickname labels, and any character the game's font chain can't render makes TMP re-log that warning on every re-render. Persona names are now cleaned *before* they're written into the nickname field / player labels, so the labels only ever see text they can draw:

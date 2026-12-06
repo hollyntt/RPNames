@@ -188,7 +188,7 @@
           "lib/netstandard2.0/EasySettings.dll": {}
         }
       },
-      "Soggy_Pancake-CodeYapper/2.2.4": {
+      "Soggy_Pancake-CodeYapper/2.2.5": {
         "type": "package",
         "compile": {
           "lib/netstandard2.0/CodeTalker.dll": {}
@@ -945,14 +945,14 @@
         "nessie-easysettings.nuspec"
       ]
     },
-    "Soggy_Pancake-CodeYapper/2.2.4": {
-      "sha512": "EfTPqJSCz/YZJrLDeSY3gxLMuyI3fyquHcSFih23Ifs0I3AyQwmZFEKIXcrYMkeJMPaCnpCGq6PoD2ToROkKLQ==",
+    "Soggy_Pancake-CodeYapper/2.2.5": {
+      "sha512": "GjXUUV47MmkJ1vTf6dmKgUsaJizR0cYX3s2xKlT2VFW9PxTmYDf21Ih8rzX4nP9g8EMVYSqsdeovOOZ/w+TEyA==",
       "type": "package",
-      "path": "soggy_pancake-codeyapper/2.2.4",
+      "path": "soggy_pancake-codeyapper/2.2.5",
       "files": [
         ".nupkg.metadata",
         "lib/netstandard2.0/CodeTalker.dll",
-        "soggy_pancake-codeyapper.2.2.4.nupkg.sha512",
+        "soggy_pancake-codeyapper.2.2.5.nupkg.sha512",
         "soggy_pancake-codeyapper.nuspec"
       ]
     },
@@ -2852,7 +2852,7 @@
     "/home/hollyn/.nuget/packages/": {}
   },
   "project": {
-    "version": "1.6.4",
+    "version": "1.6.6",
     "restore": {
       "projectUniqueName": "/run/media/hollyn/The Main Dr/Documents/CODE/Ours/RoleplayTitles/RPNames/RPNames.csproj",
       "projectName": "RPNames",
@@ -2874,6 +2874,7 @@
       },
       "frameworks": {
         "netstandard2.1": {
+          "framework": "netstandard2.1",
           "targetAlias": "netstandard2.1",
           "projectReferences": {}
         }
@@ -2892,6 +2893,7 @@
     },
     "frameworks": {
       "netstandard2.1": {
+        "framework": "netstandard2.1",
         "targetAlias": "netstandard2.1",
         "dependencies": {
           "BepInEx.Analyzers": {

@@ -1,4 +1,22 @@
 ## Changelog
+### 1.6.7 - x.x.x
+**Fixed:**
+- Made nickname compatibility resilient across ATLYSS builds that rename or remove the private nickname TMP field. RPNames now falls back to finding the nickname label on the player object instead of failing that label patch.
+- Replaced the scene-transition nickname lookup warning with a clean coroutine exit; the character-select scene may legitimately tear down before the delayed Steam-name refresh runs.
+- Hardened full-sync deserialization against negative profile counts and malformed packet sizes.
+
+### 1.6.6 - x.x.x
+**Fixed:**
+- Stopped the "The character with Unicode value … was not found in the [terminal-grotesque] font asset or any potential fallbacks" console spam. RPNames writes Steam persona names into the global-nickname labels, and any character the game's font chain can't render makes TMP re-log that warning on every re-render. Persona names are now cleaned *before* they're written into the nickname field / player labels, so the labels only ever see text they can draw:
+  - NFKC normalization first: fullwidth/halfwidth compatibility characters fold down to the plain glyphs the font ships (U+FF13 ３ → "3", ideographic space U+3000 → space, …). A name like "s0apy３" reads "s0apy3" instead of silently losing the "3".
+  - Then a charset strip: the supported code points are built from the nickname labels' font + fallback chain (each font's serialized character table, re-checked every 5s until found), and anything outside it is removed. Surrogate pairs (e.g. emoji in a persona name) are kept only when the font chain can actually render them.
+  - When no label is up yet the charset is unknown and no stripping happens (a slightly wrong name is never worse than a broken one); the existing 1s nickname refresh rewrites the name as soon as the charset is known.
+  - The whole scan is best-effort and exception-guarded: it can never throw on the nickname-write path (worst case = the name passes through unstripped, i.e. today's behavior — never worse).
+
+### 1.6.5 - x.x.x
+**Security:**
+- Closed the fail-open owner gate on full-sync (found on a decomp of a public tool named "plvwsmvwvre"). When the lobby-owner lookup couldn't run (lobby handle not yet valid, torn-down window, post-kick), 1.6.1–1.6.4 fell through to applying the payload from any sender; now those packets are dropped instead. Legit full-syncs are on-demand, so the requester simply re-asks once the lobby is up — no permanent loss.
+
 ### 1.6.4 - x.x.x
 **Build / Compatibility:**
 - Migrated off the two CodeYapper APIs the 2.2.4 update marked obsolete (`RegisterBinaryListener` -> `RegisterListener`, `SendNetworkPacket(x)` -> `SendNetworkPacket(x, default)`). Behavior is unchanged: the `default` overload still sends uncompressed, and the new `RegisterListener<T>` overload takes the same handler signature the old one did. This clears the obsolete-call warnings the update introduced and keeps the build clean under warnings-as-errors / IDE escalation settings.

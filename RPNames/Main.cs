@@ -121,7 +121,7 @@ namespace RPNames
         public class UpdateTitleProfilePacket : BinaryPacketBase
         {
             public override string PacketSignature => ModInfo.GUID + "_UpdateProfile";
-            public CharacterTitleProfile Profile { get; set; }
+            public CharacterTitleProfile? Profile { get; set; }
             public UpdateTitleProfilePacket() { }
             public UpdateTitleProfilePacket(CharacterTitleProfile profile) { Profile = profile; }
 
@@ -160,7 +160,7 @@ namespace RPNames
         public class FullSyncPacket : BinaryPacketBase
         {
             public override string PacketSignature => ModInfo.GUID + "_FullSync";
-            public Dictionary<uint, CharacterTitleProfile> AllProfiles { get; set; }
+            public Dictionary<uint, CharacterTitleProfile>? AllProfiles { get; set; }
             public FullSyncPacket() { }
             public FullSyncPacket(Dictionary<uint, CharacterTitleProfile> profiles) { AllProfiles = profiles; }
 
@@ -178,6 +178,8 @@ namespace RPNames
                     using var ms = new MemoryStream(data);
                     using var reader = new BinaryReader(ms);
                     int count = reader.ReadInt32();
+                    if (count < 0)
+                        throw new InvalidDataException("Negative profile count.");
                     var profiles = new Dictionary<uint, CharacterTitleProfile>();
                     for (int i = 0; i < count && i < MaxProfiles; i++)
                     {
@@ -318,7 +320,8 @@ namespace RPNames
                 characterSelect = UnityEngine.Object.FindObjectOfType<CharacterSelectManager>();
                 if (characterSelect == null)
                 {
-                    Log.LogWarning("[RPNames] CharacterSelectManager not found while applying Steam global name.");
+                    // The character-select scene can tear down between the coroutine delay and this
+                    // lookup. Do not leave a repeated warning or retry against a stale object.
                     yield break;
                 }
             }
@@ -715,7 +718,7 @@ namespace RPNames
                     foreach (var player in FindObjectsOfType<Player>())
                     {
                         if (player == null) continue;
-                        if (HarmonyPatches._globalNicknameTextMeshField.GetValue(player) is TextMeshPro { font: { } meshFont })
+                        if (HarmonyPatches.GetGlobalNicknameTextMesh(player) is TextMeshPro { font: { } meshFont })
                         {
                             main = meshFont;
                             break;
@@ -1519,7 +1522,34 @@ namespace RPNames
     {
         internal static readonly Dictionary<uint, CharacterTitleProfile> PlayerProfiles = new Dictionary<uint, CharacterTitleProfile>();
         internal static readonly Dictionary<uint, string> CurrentPlayerTitles = new Dictionary<uint, string>();
-        internal static readonly FieldInfo _globalNicknameTextMeshField = AccessTools.Field(typeof(Player), "_globalNicknameTextMesh");
+        internal static readonly FieldInfo? _globalNicknameTextMeshField = AccessTools.Field(typeof(Player), "_globalNicknameTextMesh");
+
+        internal static TextMeshPro? GetGlobalNicknameTextMesh(Player player)
+        {
+            if (player == null)
+                return null;
+
+            if (_globalNicknameTextMeshField != null)
+            {
+                try
+                {
+                    if (_globalNicknameTextMeshField.GetValue(player) is TextMeshPro textMesh)
+                        return textMesh;
+                }
+                catch
+                {
+                    // Keep compatibility with game builds that remove or change the old field.
+                }
+            }
+
+            foreach (var component in player.GetComponentsInChildren<TextMeshPro>(true))
+            {
+                if (component != null && component.name.IndexOf("nickname", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return component;
+            }
+
+            return null;
+        }
 
         [HarmonyPostfix, HarmonyPatch(typeof(MainMenuManager), nameof(MainMenuManager.Set_MenuCondition))]
         private static void OnSetMenuCondition_Postfix(MainMenuManager __instance)
@@ -1582,7 +1612,7 @@ namespace RPNames
                 marker.NetId = __instance.netId;
             }
 
-            if (_globalNicknameTextMeshField.GetValue(__instance) is not TextMeshPro textMesh) return;
+            if (GetGlobalNicknameTextMesh(__instance) is not TextMeshPro textMesh) return;
             if (!textMesh.richText) textMesh.richText = true;
             
             CurrentPlayerTitles.TryGetValue(__instance.netId, out var animatedTitleText);
